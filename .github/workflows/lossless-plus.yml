@@ -1,0 +1,23 @@
+name: Lossless+ Worker
+on:
+  push:
+    paths:
+      - "addons/lossless-plus/**"
+      - ".github/workflows/lossless-plus.yml"
+  pull_request:
+    paths:
+      - "addons/lossless-plus/**"
+      - ".github/workflows/lossless-plus.yml"
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: addons/lossless-plus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm test
