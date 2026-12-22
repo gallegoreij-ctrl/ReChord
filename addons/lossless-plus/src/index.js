@@ -52,6 +52,14 @@ function allowedLicense(url) {
     value.includes("creativecommons.org/publicdomain/");
 }
 
+function escapeLucenePhrase(value) {
+  return value.replace(/[+\\-!(){}\\[\\]^"~*?:\\\\/]/g, "\\\\function allowedLicense(url) {
+  const value = String(url ?? "").toLowerCase();
+  return value.includes("creativecommons.org/licenses/") ||
+    value.includes("creativecommons.org/publicdomain/");
+}");
+}
+
 async function fetchJson(url, headers = {}) {
   const response = await fetch(url, { headers, cf: { cacheTtl: 60, cacheEverything: true } });
   if (!response.ok) throw new Error(`Upstream returned HTTP ${response.status}`);
@@ -75,12 +83,13 @@ async function searchJamendo(query, env, limit) {
   const body = await fetchJson(url);
   return (body.results ?? []).filter(track => track.audio).map(track => {
     const license = clean(track.license_ccurl, 250);
+    if (!allowedLicense(license)) return null;
     const label = licenseLabel(license);
     return {
       id: `jamendo:${track.id}`,
       title: clean(track.name),
       artist: clean(track.artist_name, 200),
-      album: [clean(track.album_name, 200), label].filter(Boolean).join(" · "),
+      album: [clean(track.album_name, 180), "Jamendo", label].filter(Boolean).join(" · "),
       duration: Number(track.duration) || undefined,
       artworkURL: clean(track.album_image || track.image, 1000),
       format: "flac",
@@ -130,7 +139,7 @@ async function archiveItem(identifier) {
     id: `archive:${idEncode({ identifier, filename: file.name })}`,
     title,
     artist: creator,
-    album: [clean(metadata.metadata?.collection?.[0] || "Internet Archive", 200), label].filter(Boolean).join(" · "),
+    album: [clean(metadata.metadata?.collection?.[0] || "Internet Archive", 170), "Internet Archive", label].filter(Boolean).join(" · "),
     artworkURL: `https://archive.org/services/img/${encodeURIComponent(identifier)}`,
     format: "flac",
     audioQuality: "LOSSLESS",
@@ -141,7 +150,7 @@ async function archiveItem(identifier) {
 
 async function searchArchive(query, limit) {
   const url = new URL("https://archive.org/advancedsearch.php");
-  url.searchParams.set("q", `mediatype:audio AND title:"${query.replaceAll('"', " ")}"`);
+  url.searchParams.set("q", `mediatype:audio AND title:"${escapeLucenePhrase(query)}"`);
   url.searchParams.set("fl[]", "identifier");
   url.searchParams.set("fl[]", "title");
   url.searchParams.set("rows", String(Math.min(limit, 8)));
@@ -186,7 +195,7 @@ async function streamFor(id, env) {
     url.searchParams.set("include", "licenses");
     const body = await fetchJson(url);
     const track = body.results?.[0];
-    if (!track?.audio) return null;
+    if (!track?.audio || !allowedLicense(track.license_ccurl)) return null;
     return { url: track.audio, format: "flac", quality: "LOSSLESS", codec: "flac" };
   }
 
