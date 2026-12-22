@@ -82,7 +82,7 @@ async function searchJamendo(query, env, limit) {
     if (!track.audio || !allowedLicense(license)) return [];
     const label = licenseLabel(license);
     return [{
-      id: \`jamendo:\${track.id}\`,
+      id: `jamendo:${track.id}`,
       title: clean(track.name),
       artist: clean(track.artist_name, 200),
       album: [clean(track.album_name, 180), "Jamendo", label].filter(Boolean).join(" · "),
