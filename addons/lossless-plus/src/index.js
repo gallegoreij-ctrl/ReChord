@@ -135,7 +135,7 @@ async function archiveItem(identifier) {
     id: `archive:${idEncode({ identifier, filename: file.name })}`,
     title,
     artist: creator,
-    album: [clean(metadata.metadata?.collection?.[0] || "Internet Archive", 170), "Internet Archive", label].filter(Boolean).join(" · "),
+    album: [clean(Array.isArray(metadata.metadata?.collection) ? metadata.metadata.collection[0] : metadata.metadata?.collection || "Internet Archive", 170), "Internet Archive", label].filter(Boolean).join(" · "),
     artworkURL: `https://archive.org/services/img/${encodeURIComponent(identifier)}`,
     format: "flac",
     audioQuality: "LOSSLESS",
@@ -146,9 +146,9 @@ async function archiveItem(identifier) {
 
 async function searchArchive(query, limit) {
   const url = new URL("https://archive.org/advancedsearch.php");
-  url.searchParams.set("q", `mediatype:audio AND title:"${escapeLucenePhrase(query)}"`);
-  url.searchParams.set("fl[]", "identifier");
-  url.searchParams.set("fl[]", "title");
+  url.searchParams.set("q", `mediatype:audio AND (title:"${escapeLucenePhrase(query)}" OR creator:"${escapeLucenePhrase(query)}")`);
+  url.searchParams.append("fl[]", "identifier");
+  url.searchParams.append("fl[]", "title");
   url.searchParams.set("rows", String(Math.min(limit, 8)));
   url.searchParams.set("output", "json");
   const body = await fetchJson(url);
@@ -243,7 +243,6 @@ export default {
           options: [
             { value: "best", label: "Best available (FLAC first)" },
             { value: "flac", label: "FLAC only" },
-            { value: "any", label: "Include all available formats" }
           ]
         }],
         allowDownloads: false
@@ -255,7 +254,7 @@ export default {
       const quality = url.searchParams.get("quality") || "best";
       const filtered = quality === "flac"
         ? tracks.filter(track => track.format === "flac")
-        : quality === "any" ? tracks : tracks;
+        : tracks;
       return json({ tracks: filtered.map(({ provider, ...track }) => track) });
     }
 
