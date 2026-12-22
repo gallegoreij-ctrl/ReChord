@@ -1,0 +1,9 @@
+{
+  "name": "rechord-lossless-plus",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check src/index.js",
+    "test": "node --test"
+  }
+}
