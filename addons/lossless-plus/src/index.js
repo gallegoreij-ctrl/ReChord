@@ -53,11 +53,7 @@ function allowedLicense(url) {
 }
 
 function escapeLucenePhrase(value) {
-  return value.replace(/[+\\-!(){}\\[\\]^"~*?:\\\\/]/g, "\\\\function allowedLicense(url) {
-  const value = String(url ?? "").toLowerCase();
-  return value.includes("creativecommons.org/licenses/") ||
-    value.includes("creativecommons.org/publicdomain/");
-}");
+  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
 }
 
 async function fetchJson(url, headers = {}) {
@@ -81,12 +77,12 @@ async function searchJamendo(query, env, limit) {
   }).forEach(([key, value]) => url.searchParams.set(key, value));
 
   const body = await fetchJson(url);
-  return (body.results ?? []).filter(track => track.audio).map(track => {
+  return (body.results ?? []).flatMap(track => {
     const license = clean(track.license_ccurl, 250);
-    if (!allowedLicense(license)) return null;
+    if (!track.audio || !allowedLicense(license)) return [];
     const label = licenseLabel(license);
-    return {
-      id: `jamendo:${track.id}`,
+    return [{
+      id: \`jamendo:\${track.id}\`,
       title: clean(track.name),
       artist: clean(track.artist_name, 200),
       album: [clean(track.album_name, 180), "Jamendo", label].filter(Boolean).join(" · "),
@@ -96,7 +92,7 @@ async function searchJamendo(query, env, limit) {
       audioQuality: "LOSSLESS",
       streamURL: clean(track.audio, 2000),
       provider: "Jamendo",
-    };
+    }];
   });
 }
 
